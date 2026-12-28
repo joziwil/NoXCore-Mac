@@ -3,6 +3,7 @@
 // make them.
 #include "gpu_shaders.hpp"
 
+#include "draw_once.hpp"
 #include "gpu_shader_code.hpp"
 
 #include <algorithm>
@@ -150,6 +151,18 @@ std::unique_ptr<GpuShaders> GpuShaders::create(SDL_Renderer* renderer)
     (void)renderer;
     return nullptr;
 #endif
+}
+
+void GpuShaders::drawNextOnce(SDL_Renderer* renderer)
+{
+    const auto all = states();
+    if (drawnOnce_ > all.size()) {
+        return;
+    }
+    if (SDL_GPURenderState* const state = drawnOnce_ < all.size() ? all[drawnOnce_] : material_) { // (one material state here, not 85873fe's ring)
+        drawOnce(renderer, state);
+    }
+    ++drawnOnce_;
 }
 
 GpuShaders::~GpuShaders()
