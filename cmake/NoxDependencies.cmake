@@ -137,9 +137,11 @@ if(NOX_BUILD_SDL)
         URL_HASH SHA256=7322236CD12090C3EB40B9728BE4D49C76F66AD17D04369584D4ECAD5CF77C68
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         # A D3D12 descriptor heap overflow on frames of ~2000 draws, and the vertex buffers all made anew
-        # when a fuller scene first comes into view (see the scripts).
+        # when a fuller scene first comes into view (see the scripts); and a pipeline bound that's bound
+        # already.
         PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_d3d12_descriptor_overflow.cmake
               COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_gpu_vertex_buffers.cmake
+              COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_gpu_pipeline_binds.cmake
     )
     FetchContent_MakeAvailable(SDL3)
 
