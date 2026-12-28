@@ -145,7 +145,8 @@ freely, subject to the following restrictions:
 NoX Core builds SDL 3.4.16 with patches (cmake/patches/; each says what it changes and why):
 sdl3_d3d12_descriptor_overflow.cmake: a D3D12 descriptor heap fix;
 sdl3_gpu_vertex_buffers.cmake: the GPU renderer keeps a vertex buffer per size;
-sdl3_gpu_pipeline_binds.cmake: it doesn't bind a pipeline that's bound already.
+sdl3_gpu_pipeline_binds.cmake: it doesn't bind a pipeline that's bound already;
+sdl3_gpu_texture_uploads.cmake: it keeps a buffer for texture updates.
 
 SDL 3 also carries, compiled into it (each from SDL 3.4.16's own source):
 
