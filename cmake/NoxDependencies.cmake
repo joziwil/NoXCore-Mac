@@ -138,11 +138,12 @@ if(NOX_BUILD_SDL)
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         # A D3D12 descriptor heap overflow on frames of ~2000 draws, and the vertex buffers all made anew
         # when a fuller scene first comes into view (see the scripts); and a pipeline bound that's bound
-        # already, a buffer made for each texture update.
+        # already, a buffer made for each texture update, every object given looked up in a locked table.
         PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_d3d12_descriptor_overflow.cmake
               COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_gpu_vertex_buffers.cmake
               COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_gpu_pipeline_binds.cmake
               COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_gpu_texture_uploads.cmake
+              COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/patches/sdl3_object_checks.cmake
     )
     FetchContent_MakeAvailable(SDL3)
 
