@@ -2278,7 +2278,13 @@ void MapView::drawFloor(SDL_Renderer* renderer, const Camera& screen, SpriteCach
         relief_->begin();
     }
     const bool water = prepareWater(renderer, sprites);
-    const float kTexelsPerUnit = std::clamp(std::ceil(screen.zoom), 1.0f, 4.0f);
+    float kTexelsPerUnit = std::clamp(std::ceil(screen.zoom), 1.0f, 4.0f);
+#if defined(NOX_MAC_LIGHT_DRAWING) && NOX_MAC_LIGHT_DRAWING
+    // (Intel Macs: without the HD packs, the original tiles at one texel a unit, to keep the GPU cool.)
+    if (!sprites.usingPack()) {
+        kTexelsPerUnit = 1.0f;
+    }
+#endif
     const float left = std::floor(screen.left());
     const float top = std::floor(screen.top());
     const int width = static_cast<int>(std::ceil(screen.right() - left)) + 1;

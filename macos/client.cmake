@@ -23,6 +23,8 @@ set_property(SOURCE "${mac}/backend.cpp" TARGET_DIRECTORY noxsdl APPEND PROPERTY
 option(NOX_MAC_LIGHT_DRAWING "Draw the sight mask and the floor without extra detail" OFF)
 set_property(SOURCE "${client}/src/sight.cpp" TARGET_DIRECTORY noxsdl APPEND PROPERTY
     COMPILE_DEFINITIONS "NOX_MAC_LIGHT_DRAWING=$<BOOL:${NOX_MAC_LIGHT_DRAWING}>")
+set_property(SOURCE "${client}/src/map_view.cpp" TARGET_DIRECTORY noxsdl APPEND PROPERTY
+    COMPILE_DEFINITIONS "NOX_MAC_LIGHT_DRAWING=$<BOOL:${NOX_MAC_LIGHT_DRAWING}>")
 # The editor normally finds its child beside its resources. A bundle stores them separately.
 set_property(SOURCE "${client}/src/editor_glue.cpp" DIRECTORY "${client}" APPEND PROPERTY
     COMPILE_DEFINITIONS SDL_CreateProcess=NoXMac_CreateEditorProcess)
