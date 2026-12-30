@@ -4,6 +4,8 @@
 
 #include "spell_set_keys.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -83,7 +85,7 @@ constexpr std::string_view kHeader[] = {
 std::optional<float> number(std::string_view v)
 {
     float f = 0;
-    const auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), f);
+    const auto [end, ec] = nox::from_chars_float(v.data(), v.data() + v.size(), f);
     if (ec != std::errc{} || end != v.data() + v.size() || !std::isfinite(f)) {
         return std::nullopt;
     }

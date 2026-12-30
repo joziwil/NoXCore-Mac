@@ -31,6 +31,8 @@
 #include "call_order_check.hpp"
 #include "language.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <charconv>
@@ -220,7 +222,7 @@ private:
             if (s.front() == '.') {
                 s.insert(s.begin(), '0');
             }
-            const auto r = std::from_chars(s.data(), s.data() + s.size(), t.fval);
+            const auto r = nox::from_chars_float(s.data(), s.data() + s.size(), t.fval);
             if (r.ec == std::errc::result_out_of_range) {
                 error(t.loc, l10n::format(NOX_TR("editor.script.compile.float_range", "the float {text} is out of range"), {{"text", t.text}}));
             }

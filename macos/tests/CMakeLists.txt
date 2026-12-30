@@ -17,3 +17,8 @@ foreach(test IN ITEMS startup_tests user_data_tests)
     target_sources(${test} PRIVATE "${root}/noxsdl/src/editor/ordered_json.cpp" "${core}/src/strings/l10n.cpp" "${core}/src/strings/lang_file.cpp")
     target_include_directories(${test} PRIVATE "${root}/noxsdl/src")
 endforeach()
+
+include("${root}/cmake/NoxFastFloat.cmake")
+foreach(test IN ITEMS startup_tests user_data_tests)
+    target_include_directories(${test} SYSTEM PRIVATE "${fast_float_SOURCE_DIR}")
+endforeach()

@@ -85,6 +85,8 @@ FetchContent_Declare(miniz
 )
 FetchContent_MakeAvailable(miniz)
 
+include("${CMAKE_CURRENT_LIST_DIR}/NoxFastFloat.cmake")
+
 # dr_mp3 (public domain / MIT-0): decodes the game's speech (dialog\*.wav holds MP3 data).
 FetchContent_Declare(dr_mp3
     URL https://raw.githubusercontent.com/mackron/dr_libs/51e61d308dde6b437fce0c5fabb32cd86b40f4d7/dr_mp3.h

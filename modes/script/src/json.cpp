@@ -1,6 +1,8 @@
 // mode.json's reader (json.hpp).
 #include "json.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <cctype>
 #include <charconv>
 #include <cmath>
@@ -162,7 +164,7 @@ private:
         }
         Value v;
         v.kind = Value::Kind::Number;
-        const auto r = std::from_chars(t_.data() + start, t_.data() + i_, v.number);
+        const auto r = nox::from_chars_float(t_.data() + start, t_.data() + i_, v.number);
         if (r.ec != std::errc{} || r.ptr != t_.data() + i_ || !std::isfinite(v.number)) {
             i_ = start;
             fail("a bad number");

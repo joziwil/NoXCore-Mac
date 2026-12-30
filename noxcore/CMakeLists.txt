@@ -246,6 +246,7 @@ target_link_libraries(noxcore PRIVATE nox_warnings libzstd_static)
 target_include_directories(noxcore PRIVATE "${zstd_SOURCE_DIR}/lib")
 target_include_directories(noxcore SYSTEM PRIVATE "${dr_mp3_SOURCE_DIR}")
 target_include_directories(noxcore SYSTEM PRIVATE "${bcdec_SOURCE_DIR}")
+target_include_directories(noxcore SYSTEM PUBLIC "${fast_float_SOURCE_DIR}")
 # miniz's reading half (update/install.cpp), built here as C with its own defaults.
 add_library(nox_miniz STATIC "${miniz_SOURCE_DIR}/miniz.c")
 target_include_directories(nox_miniz SYSTEM PUBLIC "${miniz_SOURCE_DIR}")

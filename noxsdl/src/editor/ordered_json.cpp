@@ -3,6 +3,8 @@
 
 #include "noxcore/strings/l10n.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -213,7 +215,7 @@ private:
             v.kind = Value::Kind::Number;
             v.text = std::string(s_.substr(start, at_ - start));
             double d = 0;
-            const auto [end, ec] = std::from_chars(v.text.data(), v.text.data() + v.text.size(), d);
+            const auto [end, ec] = nox::from_chars_float(v.text.data(), v.text.data() + v.text.size(), d);
             if (ec != std::errc() || end != v.text.data() + v.text.size()) {
                 fail(nox::l10n::format(NOX_TR("editor.json.not_a_number", "\"{text}\" isn't a number"), {{"text", v.text}}));
             }
@@ -401,7 +403,7 @@ double Value::number() const
         return 0;
     }
     double d = 0;
-    std::from_chars(text.data(), text.data() + text.size(), d);
+    nox::from_chars_float(text.data(), text.data() + text.size(), d);
     return d;
 }
 

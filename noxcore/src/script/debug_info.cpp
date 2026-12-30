@@ -9,6 +9,8 @@
 //    "strings":[[id,line,column], ...]}
 #include "noxcore/script/compiler.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <charconv>
 #include <cstdio>
 #include <map>
@@ -167,7 +169,7 @@ private:
             return Value{nullptr};
         }
         double d = 0;
-        const auto r = std::from_chars(s_.data() + at_, s_.data() + s_.size(), d);
+        const auto r = nox::from_chars_float(s_.data() + at_, s_.data() + s_.size(), d);
         if (r.ec != std::errc()) {
             return std::nullopt;
         }

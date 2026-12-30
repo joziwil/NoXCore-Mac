@@ -7,6 +7,8 @@
 #include "noxcore/strings/l10n.hpp"
 #include "noxcore/things/thing_db.hpp"
 
+#include "noxcore/util/from_chars_float.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -208,7 +210,7 @@ std::optional<int> sidecarScriptSourceVersion(const Sidecar& side)
         s.remove_suffix(1);
     }
     double d = 0;
-    const auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), d);
+    const auto [end, ec] = nox::from_chars_float(s.data(), s.data() + s.size(), d);
     if (ec != std::errc{} || end != s.data() + s.size() || !(d == std::floor(d)) || d < -1e9 || d > 1e9) {
         return std::nullopt;
     }
