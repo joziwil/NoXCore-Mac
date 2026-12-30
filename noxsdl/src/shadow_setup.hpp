@@ -21,6 +21,7 @@
 
 #include "noxcore/video/shadow_pack.hpp"
 #include "noxcore/video/shadows/make_masks.hpp"
+#include "noxcore/util/joining_thread.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -108,7 +109,7 @@ private:
     std::atomic<bool> atHdPack_{false};
     std::string error_;
     std::atomic<bool> finished_{false};
-    std::jthread thread_; // (last: it's over before what it works on goes)
+    nox::JoiningThread thread_; // (last: it's over before what it works on goes)
 };
 
 /// The App's.

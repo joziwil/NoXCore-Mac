@@ -3,6 +3,7 @@
 
 #include "noxcore/io/file.hpp"
 #include "noxcore/things/thing_db.hpp"
+#include "noxcore/util/joining_thread.hpp"
 #include "noxcore/video/catalog.hpp"
 #include "noxcore/video/image_pack.hpp"
 #include "noxcore/video/image_source.hpp"
@@ -505,7 +506,7 @@ public:
             }
         };
         {
-            std::vector<std::jthread> threads;
+            std::vector<nox::JoiningThread> threads;
             for (auto& source : sources_) {
                 threads.emplace_back([&work, &source] { work(source); });
             }
