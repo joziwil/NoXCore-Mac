@@ -16,6 +16,9 @@ endforeach()
 set_property(TARGET noxsdl PROPERTY SOURCES "${client_sources}")
 target_sources(noxsdl PRIVATE "${mac}/backend.cpp" "${mac}/shader_code.cpp"
     "${mac}/pointer.cpp" "${mac}/callbacks.cpp")
+option(NOX_MAC_HIGH_PIXEL_DENSITY "Draw at the display's full Retina resolution" ON)
+set_property(SOURCE "${mac}/backend.cpp" TARGET_DIRECTORY noxsdl APPEND PROPERTY
+    COMPILE_DEFINITIONS "NOX_MAC_HIGH_PIXEL_DENSITY=$<BOOL:${NOX_MAC_HIGH_PIXEL_DENSITY}>")
 # The editor normally finds its child beside its resources. A bundle stores them separately.
 set_property(SOURCE "${client}/src/editor_glue.cpp" DIRECTORY "${client}" APPEND PROPERTY
     COMPILE_DEFINITIONS SDL_CreateProcess=NoXMac_CreateEditorProcess)
