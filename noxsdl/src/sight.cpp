@@ -283,7 +283,12 @@ void SightMap::drawMask(SDL_Renderer* renderer, const Camera& camera)
         }
         maskW_ = w;
         maskH_ = h;
+#if defined(NOX_MAC_LIGHT_DRAWING) && NOX_MAC_LIGHT_DRAWING
+        // (Intel Macs: at the target's own size, a quarter of the pixels, to keep the GPU cool.)
+        for (maskScale_ = 1; maskScale_ > 0 && !mask_; --maskScale_) {
+#else
         for (maskScale_ = 2; maskScale_ > 0 && !mask_; --maskScale_) {
+#endif
             mask_ = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, w * maskScale_, h * maskScale_);
             if (mask_) {
                 break;
