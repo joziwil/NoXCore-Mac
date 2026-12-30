@@ -74,6 +74,9 @@ std::vector<fs::path> prefixes()
         out.push_back(*p);
     }
     if (home) {
+#ifdef __APPLE__
+        out.push_back(*home / "Library/Application Support"); // where Mac ports (OpenNox) keep the game
+#endif
         for (const char* sub : {".local/share", ".wine/drive_c", ".wine/drive_d", ".wine/dosdevices/c:",
                                 ".wine/dosdevices/d:", "Games/gog/nox/drive_c", "Games/gog/nox/drive_d",
                                 "Games/Heroic"}) {
