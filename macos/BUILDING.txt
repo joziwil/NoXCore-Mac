@@ -8,6 +8,13 @@ glslang and SPIRV-Cross. The deployment target follows libc++ floating-point fro
   cmake -S . -B build/macos-arm64 -G Ninja -C macos/cache.cmake
   cmake --build build/macos-arm64 --target noxsdl_bundle -j 4
 
+Intel Macs (macOS 15+)
+----------------------
+Use macos/cache-intel.cmake for an x86_64 Release build:
+
+  cmake -S . -B build/macos-x86_64 -G Ninja -C macos/cache-intel.cmake
+  cmake --build build/macos-x86_64 --target noxsdl_bundle -j 4
+
 Set macos/version.txt to the intended release version before building the release artifact.
 The macOS workflow checks both version fields in the signed app and compares release tags.
 
