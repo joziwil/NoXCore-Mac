@@ -101,9 +101,10 @@ std::vector<PlayerLayer> playerLayers(const nox::things::DrawSpec& draw, const P
     const auto armour = [&] {
         const std::uint32_t equip = look.armorEquip;
         // Facing south (AnimDirs 6-8: toward the eye) the cloak goes first, under the rest, except in
-        // these states.
+        // these states. (noxcore) Standing or walking (players and NPCs) has it over the rest too, as running:
+        // first, a tunic or breastplate hid its collar.
         const bool cloakFirst = (equip & kCloak) && dirIn(dir, {6, 7, 8}) && order != kRun && order != kAxeStrike &&
-                                order != kHammerStrike && order != kRaiseShield;
+                                order != kHammerStrike && order != kRaiseShield && order != kIdle && order != kWalk;
         if (cloakFirst) {
             addArmor(1);
         }
