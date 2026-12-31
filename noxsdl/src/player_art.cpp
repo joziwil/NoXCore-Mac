@@ -14,13 +14,9 @@ namespace {
 // Player animation states (AnimInd) the layer order tests.
 constexpr std::uint8_t kIdle = 0;
 constexpr std::uint8_t kWalk = 4;
-constexpr std::uint8_t kRun = 6;
 constexpr std::uint8_t kPoint = 16;
 constexpr std::uint8_t kTalk = 19;
-constexpr std::uint8_t kAxeStrike = 35;
 constexpr std::uint8_t kGreatSwordStrike = 37;
-constexpr std::uint8_t kHammerStrike = 39;
-constexpr std::uint8_t kRaiseShield = 40;
 constexpr std::uint8_t kSneak = 53;
 constexpr std::uint32_t kEnchantSneak = 1u << 31;  // (enchantment 31)
 
@@ -100,14 +96,6 @@ std::vector<PlayerLayer> playerLayers(const nox::things::DrawSpec& draw, const P
 
     const auto armour = [&] {
         const std::uint32_t equip = look.armorEquip;
-        // Facing south (AnimDirs 6-8: toward the eye) the cloak goes first, under the rest, except in
-        // these states. (noxcore) Standing or walking (players and NPCs) has it over the rest too, as running:
-        // first, a tunic or breastplate hid its collar.
-        const bool cloakFirst = (equip & kCloak) && dirIn(dir, {6, 7, 8}) && order != kRun && order != kAxeStrike &&
-                                order != kHammerStrike && order != kRaiseShield && order != kIdle && order != kWalk;
-        if (cloakFirst) {
-            addArmor(1);
-        }
         bool shieldDrawn = false;
         for (std::size_t i = 0; i < state.armor.size(); ++i) {
             const std::uint32_t bit = 1u << i;
@@ -126,7 +114,9 @@ std::vector<PlayerLayer> playerLayers(const nox::things::DrawSpec& draw, const P
                 shieldDrawn = true;
             }
         }
-        if ((equip & kCloak) && !cloakFirst) {
+        // The cloak over the rest. (noxcore) The exe put it first, under, facing south (AnimDirs 6-8) in
+        // all but a few states, where a tunic or breastplate hid its collar.
+        if (equip & kCloak) {
             addArmor(1);
         }
         if (!shieldDrawn && (equip & kShields)) {
