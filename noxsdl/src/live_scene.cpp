@@ -664,6 +664,54 @@ std::vector<MapView::SceneSprite> liveSprites(App& app, std::vector<SDL_FPoint>&
             e.pivotX = scalePivot->x;
             e.pivotY = scalePivot->y;
         };
+        // A player or NPC is a stack of layers, each with its shadow painted into it, so a later
+        // layer's shadow can cover an earlier layer (a weapon under the armour's shadow). With dynamic
+        // shadows off, the layers' painted shadows are queued first, each as its own image, in layer
+        // order, and the layers themselves are then drawn without them (layerImage). All at the same
+        // sort position, so the stable sort keeps them together. With dynamic shadows on, the painted
+        // shadows are already left out, and nothing is queued here.
+        // style: sets on a queued shadow what the layer itself gets (alpha, light, fade).
+        const auto queueShadows = [&](std::span<const PlayerLayer> layers, const std::optional<std::vector<const Sprite*>>& between,
+                                      bool blue, float x, float y, float& clipBottom, const auto& style) {
+            if (dynamicShadows) {
+                return;
+            }
+            for (std::size_t i = 0; i < layers.size(); ++i) {
+                std::int32_t image = app.sprites->indexOf(layers[i].image);
+                if (between) {
+                    if (!(*between)[i]) {
+                        continue; // (nothing drawn of this layer)
+                    }
+                    // The in-between shown, if it's one (else the key frame).
+                    const PlayerLayer& layer = layers[i];
+                    if (layer.next) {
+                        const InBetween ib = app.sprites->inBetween(image, app.sprites->indexOf(*layer.next), layer.phase);
+                        if (ib.any && ib.at != 0 && ib.slot != nox::video::kNoImage) {
+                            image = static_cast<std::int32_t>(ib.slot);
+                        }
+                    }
+                }
+                const std::int32_t only = app.sprites->shadowOnly(image);
+                if (only < 0) {
+                    continue;
+                }
+                const Sprite* s = blue ? app.sprites->mono(only, {0, 0xA0, 0xFF, 255}) : app.sprites->get(only);
+                if (!s) {
+                    continue;
+                }
+                if (p.z < 0 && clipBottom == 1e9f) {
+                    clipBottom = sinkLine(y, s->gameBox(), p.z);
+                }
+                out.push_back({p.y, x, y, s, p.x, p.y});
+                out.back().clipBottom = clipBottom;
+                scaled(out.back());
+                style(out.back());
+            }
+        };
+        // One layer's image: without its painted shadow when those are drawn first (queueShadows).
+        const auto layerImage = [&](std::int32_t index) {
+            return dynamicShadows ? index : app.sprites->withoutShadow(index, true);
+        };
         // In the 3D view's mouse look, only the thing its crosshair is on (the cursor is at its
         // foot, as it was a frame ago: the nearest within a creature's step of it): not whatever
         // else covers that spot in 2D, and nothing while it aims at the ground.
@@ -746,9 +794,21 @@ std::vector<MapView::SceneSprite> liveSprites(App& app, std::vector<SDL_FPoint>&
             if (!(ghost && ghost->alpha == 0)) {
                 float clipBottom = 1e9f;
                 // (Between two frames: the HD pack's in-betweens, all its layers' or none.)
-                const auto between = blue ? std::nullopt : inBetweenLayers(*app.sprites, layers, materials, withoutShadow(*a, d));
+                const auto between = blue ? std::nullopt : inBetweenLayers(*app.sprites, layers, materials, !dynamicShadows || withoutShadow(*a, d));
+                const auto style = [&](MapView::SceneSprite& e) {
+                    e.light = light;
+                    fadeTag(e, netCode, d, *a, ghost.has_value(), p.z);
+                    e.notesImage = a->fades;
+                    if (ghost) {
+                        e.alpha = ghost->alpha;
+                        if (ghost->green) {
+                            e.light = kGreen;
+                        }
+                    }
+                };
+                queueShadows(layers, between, blue, x, y, clipBottom, style);
                 for (std::size_t i = 0; i < layers.size(); ++i) {
-                    const std::int32_t index = between ? -1 : picture(layers[i].image, *a, d, true);
+                    const std::int32_t index = between ? -1 : layerImage(picture(layers[i].image, *a, d, true));
                     const Sprite* s = blue      ? app.sprites->mono(index, {0, 0xA0, 0xFF, 255})
                                       : between ? (*between)[i]
                                                 : app.sprites->tinted(index, materials[i]);
@@ -763,15 +823,7 @@ std::vector<MapView::SceneSprite> liveSprites(App& app, std::vector<SDL_FPoint>&
                     out.push_back({p.y, x, y, s, p.x, p.y});
                     out.back().clipBottom = clipBottom;
                     scaled(out.back());
-                    out.back().light = light;
-                    fadeTag(out.back(), netCode, d, *a, ghost.has_value(), p.z);
-                    out.back().notesImage = a->fades;
-                    if (ghost) {
-                        out.back().alpha = ghost->alpha;
-                        if (ghost->green) {
-                            out.back().light = kGreen;
-                        }
-                    }
+                    style(out.back());
                 }
             }
             // Over it, as over a player but always (drawn apart from the drawable draw, so even unseen):
@@ -886,20 +938,25 @@ std::vector<MapView::SceneSprite> liveSprites(App& app, std::vector<SDL_FPoint>&
             // bottom makes, its depth up from where it's drawn (client_drawImg_bbb).
             float clipBottom = 1e9f;
             // Between two frames of its animation: the HD pack's in-betweens, all its layers' or none.
-            const auto between = inBetweenLayers(*app.sprites, layers, materials, withoutShadow(*a, d));
+            const auto between = inBetweenLayers(*app.sprites, layers, materials, !dynamicShadows || withoutShadow(*a, d));
+            const auto style = [&](MapView::SceneSprite& e) {
+                e.alpha = bodyAlpha;
+                fadeTag(e, netCode, d, *a, ghost.has_value() || bodyAlpha != 255, p.z);
+                e.notesImage = a->fades;
+                if (ghost && ghost->green) {
+                    e.light = kGreen;
+                }
+            };
+            queueShadows(layers, between, false, x, y, clipBottom, style);
             for (std::size_t i = 0; i < layers.size(); ++i) {
-                if (const Sprite* s = between ? (*between)[i] : app.sprites->tinted(picture(layers[i].image, *a, d, true), materials[i])) {
+                if (const Sprite* s = between ? (*between)[i] : app.sprites->tinted(layerImage(picture(layers[i].image, *a, d, true)), materials[i])) {
                     if (p.z < 0 && clipBottom == 1e9f) {
                         clipBottom = sinkLine(y, s->gameBox(), p.z);
                     }
                     out.push_back({p.y, x, y, s, p.x, p.y, bodyAlpha});
                     out.back().clipBottom = clipBottom;
                     scaled(out.back());
-                    fadeTag(out.back(), netCode, d, *a, ghost.has_value() || bodyAlpha != 255, p.z);
-                    out.back().notesImage = a->fades;
-                    if (ghost && ghost->green) {
-                        out.back().light = kGreen;
-                    }
+                    style(out.back());
                 }
             }
             if (layers.empty()) {
