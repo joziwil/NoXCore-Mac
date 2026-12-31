@@ -124,7 +124,7 @@ bool isUserColor(std::string_view name)
 
 /// Makes 1 to 50 of w[2] ahead of the anchor; the lines to print. After the thing: a count, and
 /// quality= (or effectiveness=), material=, enchant1=, enchant2=, in any order.
-std::string spawnThings(World& world, const things::ThingDb& things, const ServerObject* a, const std::vector<std::string>& w, std::uint32_t frame)
+std::vector<std::string> spawnThings(World& world, const things::ThingDb& things, const ServerObject* a, const std::vector<std::string>& w, std::uint32_t frame)
 {
     static constexpr std::array<std::string_view, 4> kSlots{"quality", "material", "enchant1", "enchant2"};
     static constexpr std::array<std::string_view, 4> kKinds{"EFFECTIVENESS", "MATERIAL", "ENCHANTMENT", "ENCHANTMENT"};
@@ -136,10 +136,10 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
         const std::size_t eq = tok.find('=');
         if (eq == std::string::npos) {
             if (countSet) {
-                return "unexpected argument " + tok;
+                return {"unexpected argument " + tok};
             }
             if (tok.find_first_not_of("0123456789") != std::string::npos) {
-                return "expected a count or key=value, got " + tok;
+                return {"expected a count or key=value, got " + tok};
             }
             count = number(tok);
             countSet = true;
@@ -154,13 +154,13 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
             }
         }
         if (slot == kSlots.size()) {
-            return "unknown option " + key;
+            return {"unknown option " + key};
         }
         if (value.empty()) {
-            return "empty value for " + key;
+            return {"empty value for " + key};
         }
         if (!wanted[slot].empty()) {
-            return std::string(kSlots[slot]) + " specified more than once";
+            return {std::string(kSlots[slot]) + " specified more than once"};
         }
         wanted[slot] = value;
     }
@@ -180,7 +180,7 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
         const auto it = std::find_if(things.things.begin(), things.things.end(),
                                      [&](const things::ThingDef& t) { return util::equalsNoCase(t.name, name); });
         if (it == things.things.end()) {
-            return "no thing " + name;
+            return {"no thing " + name};
         }
         def = &*it;
         name = it->name;
@@ -195,14 +195,14 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
         }
         mods[k] = db ? modifierNamed(*db, wanted[k]) : nullptr;
         if (!mods[k]) {
-            return "unknown modifier " + wanted[k];
+            return {"unknown modifier " + wanted[k]};
         }
     }
     // A weapon, armour, wand or flag takes modifiers; anything else is spawned plain.
     const std::uint32_t classes = things::thingClasses(*def);
-    const bool takesMods = (classes & 0x13001000u) != 0;
-    std::string out;
-    const auto line = [&](const std::string& s) { out += (out.empty() ? "" : "\n") + s; };
+    const bool takesMods = (classes & (oc::Weapon | oc::Armor | oc::Wand | oc::Flag)) != 0;
+    std::vector<std::string> out;
+    const auto line = [&](std::string s) { out.push_back(std::move(s)); };
     if (hasMods && !takesMods) {
         line(name + " can't take modifiers: spawned plain");
     } else if (hasMods && (classes & (oc::Weapon | oc::Wand | oc::Armor))) {
@@ -1444,7 +1444,9 @@ void GameHost::runConsole(std::string_view line, std::uint32_t issuer)
         } else if (is(1, "spawn") && w.size() >= 3) {
             // (noxcpp) Ahead of the player who typed it.
             if (const ServerObject* me = issuer ? world.byExtent(issuer) : nullptr) {
-                printText(spawnThings(world, things_, me, w, f.frame));
+                for (const std::string& s : spawnThings(world, things_, me, w, f.frame)) {
+                    printText(s);
+                }
             }
         }
         return;
@@ -1541,15 +1543,8 @@ void GameHost::testCommand(const std::vector<std::string>& w, std::uint32_t issu
         return;
     }
     if (is(1, "spawn") && 3 <= w.size()) {
-        // Each line it prints, prefixed.
-        std::string text = spawnThings(world, things_, anchor(), w, f.frame);
-        for (std::size_t at = 0;;) {
-            const std::size_t nl = text.find('\n', at);
-            printText("nx: " + text.substr(at, nl == std::string::npos ? nl : nl - at));
-            if (nl == std::string::npos) {
-                break;
-            }
-            at = nl + 1;
+        for (const std::string& s : spawnThings(world, things_, anchor(), w, f.frame)) {
+            printText("nx: " + s);
         }
         return;
     }
