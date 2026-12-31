@@ -6051,18 +6051,6 @@ no_router = UPnP 공유기를 찾지 못했습니다
 not_connected = UPnP 공유기가 연결되어 있지 않습니다
 refused = 공유기가 매핑을 거부했습니다({why})
 
-[shadow_setup]
-again = HD 이미지 팩이나 게임의 그림이 바뀌었습니다. 그림에 그려진 그림자를 다시 찾으시겠습니까?\n\n시간이 걸릴 수 있습니다.
-cancel = 취소
-failed = 그려진 그림자를 찾지 못했습니다: {why}\n\n그림에 그대로 남겨 둡니다.
-first = 게임의 그림에는 그림자가 함께 그려져 있습니다. 대신 진짜 그림자를 그리려면 NoX Core가 먼저 그것을 찾아야 합니다.\n\n한 번만 하면 되며, 시간이 걸릴 수 있습니다.
-not_now = 나중에
-ok = 확인
-start = 시작
-title = 동적 그림자
-working_game = 동적 그림자로 바꿔 그릴 수 있도록 게임의 그림에 그려진 그림자를 찾는 중입니다.\n\n1분 정도 걸릴 수 있습니다. {percent}% 완료.
-working_hd = 동적 그림자로 바꿔 그릴 수 있도록 HD 이미지 팩의 그림에 그려진 그림자를 찾는 중입니다.\n\n1분 정도 걸릴 수 있습니다. {percent}% 완료.
-
 [update]
 animations = 새 HD 애니메이션이 있습니다: {new} ({size} MB).\n\n지금 다운로드하시겠습니까? 다음 시작부터 사용됩니다.
 animations_failed = HD 애니메이션을 다운로드하지 못했습니다: {why}\n\n지금 있는 애니메이션은 그대로 둡니다.

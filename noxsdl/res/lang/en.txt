@@ -6099,18 +6099,6 @@ no_router = no UPnP router found
 not_connected = the UPnP router isn't connected
 refused = the router refused the mapping ({why})
 
-[shadow_setup]
-again = The HD image pack or the game's pictures have changed. Find the shadows painted into them again?\n\nThis may take some time.
-cancel = Cancel
-failed = The painted shadows couldn't be found: {why}\n\nThe pictures keep them.
-first = The game's pictures have shadows painted into them. To draw real ones instead, NoX Core has to find those first.\n\nThis is done once, and may take some time.
-not_now = Not Now
-ok = OK
-start = Start
-title = Dynamic Shadows
-working_game = Finding the shadows painted into the game's pictures, so that dynamic ones can be drawn instead.\n\nThis can take a minute. {percent}% done.
-working_hd = Finding the shadows painted into the HD image pack's pictures, so that dynamic ones can be drawn instead.\n\nThis can take a minute. {percent}% done.
-
 [update]
 animations = New HD animations are available: {new} ({size} MB).\n\nDownload them now? They're used from the next start.
 animations_failed = The HD animations didn't download: {why}\n\nThe ones you have are kept.

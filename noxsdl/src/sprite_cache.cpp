@@ -732,11 +732,6 @@ std::int32_t SpriteCache::withoutShadow(std::int32_t imageIndex, bool tinted)
     return e->sprite ? without : imageIndex;
 }
 
-std::int32_t SpriteCache::shadowFree(std::int32_t imageIndex, bool tinted)
-{
-    return withoutShadow(imageIndex, tinted);
-}
-
 std::int32_t SpriteCache::shadowOnly(std::int32_t imageIndex)
 {
     if (imageIndex < 0 || shadowCopy(imageIndex) || !hasPaintedShadow(imageIndex)) {

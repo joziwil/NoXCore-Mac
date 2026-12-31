@@ -6051,18 +6051,6 @@ no_router = 未找到 UPnP 路由器
 not_connected = UPnP 路由器未连接
 refused = 路由器拒绝了映射（{why}）
 
-[shadow_setup]
-again = 高清图像包或游戏的图像已有变化。要重新找出画在图像里的阴影吗？\n\n这可能需要一些时间。
-cancel = 取消
-failed = 未能找出画在图像里的阴影：{why}\n\n图像将保留这些阴影。
-first = 游戏的图像里已经画有阴影。要改为绘制真实的阴影，NoX Core 需要先找出它们。\n\n只需进行一次，可能需要一些时间。
-not_now = 暂不
-ok = 确定
-start = 开始
-title = 动态阴影
-working_game = 正在查找画在游戏图像里的阴影，以便改为绘制动态阴影。\n\n可能需要一分钟。已完成 {percent}%。
-working_hd = 正在查找画在高清图像包图像里的阴影，以便改为绘制动态阴影。\n\n可能需要一分钟。已完成 {percent}%。
-
 [update]
 animations = 有新的高清动画：{new}（{size} MB）。\n\n现在下载吗？它们将在下次启动时使用。
 animations_failed = 高清动画下载失败：{why}\n\n已保留你现有的动画。

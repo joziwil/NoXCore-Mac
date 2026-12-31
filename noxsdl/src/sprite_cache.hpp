@@ -182,10 +182,6 @@ public:
     /// shadow painted into it, or the image itself when it has no mask (setShadowMasks). `tinted`: it's
     /// drawn with material colours (tinted()).
     std::int32_t withoutShadow(std::int32_t imageIndex, bool tinted);
-    /// The same, for a character's layers drawn shadow first: the image without the shadow painted into it,
-    /// or the image itself when it has none. `tinted` as above.
-    /// Its number is the original's with kWithoutShadow added; drawn with get() or tinted().
-    std::int32_t shadowFree(std::int32_t imageIndex, bool tinted);
     /// The shadow painted into the image alone, the rest of it clear: its number is the original's with
     /// kOnlyShadow added; drawn with get(). -1: it has none. The shadow takes no material colour.
     std::int32_t shadowOnly(std::int32_t imageIndex);
@@ -529,7 +525,7 @@ private:
     void matchMasks();
     /// The job as it goes to be made: with the painted shadow it takes out, if any.
     DecodeJob complete(DecodeJob job);
-    /// The mask a shadow copy (shadowCopy) is made by: the picture's own, or found by the shadow's colour
+    /// The mask a shadow copy (shadowCopy) is made by: the HD picture's own, else video.bag's.
     /// Null: it has no mask. `hd`: the HD picture, which may have a mask of its own. `own`: it's of the HD picture's own pixels.
     std::shared_ptr<const nox::video::ShadowMask> copyMask(std::int32_t index, bool& own, bool hd);
     /// The job asked for again, at most every kReaskMs per entry (keeps it from going stale).
