@@ -107,6 +107,32 @@ void broadcastSound(World& world)
     }
 }
 
+/// Makes 1 to 50 of w[2] ahead of the anchor (w[3] the count, if given); the line to print.
+std::string spawnThings(World& world, const things::ThingDb& things, const ServerObject* a, const std::vector<std::string>& w, std::uint32_t frame)
+{
+    const int n = std::clamp(w.size() >= 4 ? number(w[3]) : 1, 1, 50);  // 1 to 50 at a time
+    // With nobody in to anchor on, a fixed point of the map.
+    float x = a ? a->x : 2944.0f;
+    float y = a ? a->y : 2944.0f;
+    if (a) { // (a little ahead of it)
+        const auto [fx, fy] = directionVector(static_cast<std::uint8_t>(a->direction));
+        x += fx * 60.0f;
+        y += fy * 60.0f;
+    }
+    if (!things.findThing(w[2])) {
+        return "no thing " + w[2];
+    }
+    for (int i = 0; i < n; ++i) {
+        // (Five to a row, 24 apart.)
+        const float ox = static_cast<float>((i % 5) * 24);
+        const float oy = static_cast<float>((i / 5) * 24);
+        if (ServerObject* o = world.createAt(things, w[2], x + ox, y + oy, frame)) {
+            o->flags |= ObjFlag::Enabled;
+        }
+    }
+    return "spawned " + std::to_string(n) + " " + w[2];
+}
+
 } // namespace
 
 GameHost::ConsoleMap GameHost::consoleMapOf(std::string_view name) const
@@ -1285,6 +1311,11 @@ void GameHost::runConsole(std::string_view line, std::uint32_t issuer)
             if (const ServerWaypoint* wp = world.waypointMatching(w[2])) {
                 everyPlayer([&](ServerObject& o) { setPosition(world, o, wp->x, wp->y, f.frame); });
             }
+        } else if (is(1, "spawn") && w.size() >= 3) {
+            // (noxcpp) Ahead of the player who typed it.
+            if (const ServerObject* me = issuer ? world.byExtent(issuer) : nullptr) {
+                printText(spawnThings(world, things_, me, w, f.frame));
+            }
         }
         return;
     }
@@ -1380,29 +1411,7 @@ void GameHost::testCommand(const std::vector<std::string>& w, std::uint32_t issu
         return;
     }
     if (is(1, "spawn") && 3 <= w.size()) {
-        const ServerObject* a = anchor();
-        const int n = std::clamp(w.size() >= 4 ? number(w[3]) : 1, 1, 50);  // 1 to 50 at a time
-        // With nobody in to anchor on, a fixed point of the map.
-        float x = a ? a->x : 2944.0f;
-        float y = a ? a->y : 2944.0f;
-        if (a) { // (a little ahead of it)
-            const auto [fx, fy] = directionVector(static_cast<std::uint8_t>(a->direction));
-            x += fx * 60.0f;
-            y += fy * 60.0f;
-        }
-        if (!things_.findThing(w[2])) {
-            printText("nx: no thing " + w[2]);
-            return;
-        }
-        for (int i = 0; i < n; ++i) {
-            // (Five to a row, 24 apart.)
-            const float ox = static_cast<float>((i % 5) * 24);
-            const float oy = static_cast<float>((i / 5) * 24);
-            if (ServerObject* o = world.createAt(things_, w[2], x + ox, y + oy, f.frame)) {
-                o->flags |= ObjFlag::Enabled;
-            }
-        }
-        printText("nx: spawned " + std::to_string(n) + " " + w[2]);
+        printText("nx: " + spawnThings(world, things_, anchor(), w, f.frame));
         return;
     }
     if (is(1, "give") && 3 <= w.size()) {

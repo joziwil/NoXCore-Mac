@@ -129,7 +129,8 @@ std::vector<Console::Command> consoleCommands(App& app)
                   {"level", 1, "", hostOnly},
                   {"spells", 1, "", hostOnly},
                   {"gold", 1, "", hostOnly},
-                  {"re-enter", 1, "", hostOnly}}});
+                  {"re-enter", 1, "", hostOnly},
+                  {"spawn", 1, "cheat spawn {thing} [count]: makes 1 to 50 of a thing ahead of you", hostOnly}}});
     c.push_back({"clear", 3, "", [&con](const Args&) { con.clear(); }});
     c.push_back({"exec", 1, "", hostOnly});
     c.push_back({"execrul", 3, "", [&app, &con](const Args& a) {
