@@ -27,6 +27,7 @@
 #include "noxcore/server/solo_save.hpp"
 #include "noxcore/server/sound.hpp"
 #include "noxcore/server/teleport.hpp"
+#include "noxcore/server/trade.hpp"
 #include "noxcore/strings/l10n.hpp"
 #include "noxcore/strings/string_table.hpp"
 #include "noxcore/things/object_class.hpp"
@@ -107,10 +108,63 @@ void broadcastSound(World& world)
     }
 }
 
-/// Makes 1 to 50 of w[2] ahead of the anchor (w[3] the count, if given); the line to print.
+/// A modifier by name, any case (material7: Material7).
+const things::ModifierDef* modifierNamed(const things::ModifierDb& db, std::string_view name)
+{
+    const auto it = std::find_if(db.modifiers.begin(), db.modifiers.end(),
+                                 [&](const things::ModifierDef& d) { return util::equalsNoCase(d.name, name); });
+    return it == db.modifiers.end() ? nullptr : &*it;
+}
+
+/// "UserColor" then anything, any case: a dye, let be in any slot.
+bool isUserColor(std::string_view name)
+{
+    return name.size() >= 9 && util::equalsNoCase(name.substr(0, 9), "UserColor");
+}
+
+/// Makes 1 to 50 of w[2] ahead of the anchor; the lines to print. After the thing: a count, and
+/// quality= (or effectiveness=), material=, enchant1=, enchant2=, in any order.
 std::string spawnThings(World& world, const things::ThingDb& things, const ServerObject* a, const std::vector<std::string>& w, std::uint32_t frame)
 {
-    const int n = std::clamp(w.size() >= 4 ? number(w[3]) : 1, 1, 50);  // 1 to 50 at a time
+    static constexpr std::array<std::string_view, 4> kSlots{"quality", "material", "enchant1", "enchant2"};
+    static constexpr std::array<std::string_view, 4> kKinds{"EFFECTIVENESS", "MATERIAL", "ENCHANTMENT", "ENCHANTMENT"};
+    int count = 1;
+    bool countSet = false;
+    std::array<std::string, 4> wanted{};
+    for (std::size_t i = 3; i < w.size(); ++i) {
+        const std::string& tok = w[i];
+        const std::size_t eq = tok.find('=');
+        if (eq == std::string::npos) {
+            if (countSet) {
+                return "unexpected argument " + tok;
+            }
+            if (tok.find_first_not_of("0123456789") != std::string::npos) {
+                return "expected a count or key=value, got " + tok;
+            }
+            count = number(tok);
+            countSet = true;
+            continue;
+        }
+        const std::string key = tok.substr(0, eq);
+        const std::string value = tok.substr(eq + 1);
+        std::size_t slot = util::equalsNoCase(key, "effectiveness") ? 0 : kSlots.size();
+        for (std::size_t k = 0; k < kSlots.size(); ++k) {
+            if (util::equalsNoCase(key, kSlots[k])) {
+                slot = k;
+            }
+        }
+        if (slot == kSlots.size()) {
+            return "unknown option " + key;
+        }
+        if (value.empty()) {
+            return "empty value for " + key;
+        }
+        if (!wanted[slot].empty()) {
+            return std::string(kSlots[slot]) + " specified more than once";
+        }
+        wanted[slot] = value;
+    }
+    const int n = std::clamp(count, 1, 50);  // 1 to 50 at a time
     // With nobody in to anchor on, a fixed point of the map.
     float x = a ? a->x : 2944.0f;
     float y = a ? a->y : 2944.0f;
@@ -121,23 +175,92 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
     }
     // The name as typed, else the thing it names without case (wolf: Wolf).
     std::string name = w[2];
-    if (!things.findThing(name)) {
+    const things::ThingDef* def = things.findThing(name);
+    if (!def) {
         const auto it = std::find_if(things.things.begin(), things.things.end(),
                                      [&](const things::ThingDef& t) { return util::equalsNoCase(t.name, name); });
         if (it == things.things.end()) {
             return "no thing " + name;
         }
+        def = &*it;
         name = it->name;
+    }
+    // The modifiers asked for, by id; an unknown name spawns nothing.
+    const things::ModifierDb* db = world.modifierDb;
+    const bool hasMods = std::ranges::any_of(wanted, [](const std::string& s) { return !s.empty(); });
+    std::array<const things::ModifierDef*, 4> mods{};
+    for (std::size_t k = 0; hasMods && k < wanted.size(); ++k) {
+        if (wanted[k].empty()) {
+            continue;
+        }
+        mods[k] = db ? modifierNamed(*db, wanted[k]) : nullptr;
+        if (!mods[k]) {
+            return "unknown modifier " + wanted[k];
+        }
+    }
+    // A weapon, armour, wand or flag takes modifiers; anything else is spawned plain.
+    const std::uint32_t classes = things::thingClasses(*def);
+    const bool takesMods = (classes & 0x13001000u) != 0;
+    std::string out;
+    const auto line = [&](const std::string& s) { out += (out.empty() ? "" : "\n") + s; };
+    if (hasMods && !takesMods) {
+        line(name + " can't take modifiers: spawned plain");
+    } else if (hasMods && (classes & (oc::Weapon | oc::Wand | oc::Armor))) {
+        // Warnings only: a modifier that may not fit its slot or the item is still put on.
+        const bool armor = (classes & oc::Armor) != 0;
+        const std::uint32_t mask = armor ? things::armorBitOf(name) : things::weaponBitOf(name);
+        for (std::size_t k = 0; k < mods.size(); ++k) {
+            const things::ModifierDef* m = mods[k];
+            if (!m || isUserColor(m->name)) {
+                continue;
+            }
+            const auto warn = [&](const std::string& why) {
+                line("warning: modifier " + m->name + " may not be valid for " + name + " in " + std::string(kSlots[k]) + " (" + why + ")");
+            };
+            if (m->section != kKinds[k]) {
+                warn(k == 0 ? "expected an effectiveness/quality modifier" : k == 1 ? "expected a material modifier" : "expected an enchantment modifier");
+            }
+            if (mask != 0 && (m->allowedArmor != 0 || m->allowedWeapons != 0)) {
+                if (armor) {
+                    if (m->allowedArmor == 0) {
+                        warn("only allowed on weapons");
+                    } else if ((mask & m->allowedArmor) == 0) {
+                        warn("not allowed for this armor");
+                    }
+                } else if (m->allowedWeapons == 0) {
+                    warn("only allowed on armor");
+                } else if ((mask & m->allowedWeapons) == 0) {
+                    warn("not allowed for this weapon");
+                }
+            }
+            if (k >= 2 && m->allowedPosition != 0 && (m->allowedPosition & (1u << (k - 2))) == 0) {
+                warn("not allowed in this enchantment position");
+            }
+        }
     }
     for (int i = 0; i < n; ++i) {
         // (Five to a row, 24 apart.)
         const float ox = static_cast<float>((i % 5) * 24);
         const float oy = static_cast<float>((i / 5) * 24);
-        if (ServerObject* o = world.createAt(things, name, x + ox, y + oy, frame)) {
-            o->flags |= ObjFlag::Enabled;
+        ServerObject* o = world.createAt(things, name, x + ox, y + oy, frame);
+        if (!o) {
+            continue;
+        }
+        o->flags |= ObjFlag::Enabled;
+        if (hasMods && takesMods) {
+            // The slots asked for replace the item's own; then whole, and a staff fully charged.
+            std::array<std::uint8_t, 4> ids = o->modifiers;
+            for (std::size_t k = 0; k < mods.size(); ++k) {
+                if (mods[k]) {
+                    ids[k] = mods[k]->id;
+                }
+            }
+            Items::setModifiers(*o, ids);
+            repairItem(world, *o, nullptr);
         }
     }
-    return "spawned " + std::to_string(n) + " " + name;
+    line("spawned " + std::to_string(n) + " " + name);
+    return out;
 }
 
 } // namespace
@@ -1418,7 +1541,16 @@ void GameHost::testCommand(const std::vector<std::string>& w, std::uint32_t issu
         return;
     }
     if (is(1, "spawn") && 3 <= w.size()) {
-        printText("nx: " + spawnThings(world, things_, anchor(), w, f.frame));
+        // Each line it prints, prefixed.
+        std::string text = spawnThings(world, things_, anchor(), w, f.frame);
+        for (std::size_t at = 0;;) {
+            const std::size_t nl = text.find('\n', at);
+            printText("nx: " + text.substr(at, nl == std::string::npos ? nl : nl - at));
+            if (nl == std::string::npos) {
+                break;
+            }
+            at = nl + 1;
+        }
         return;
     }
     if (is(1, "give") && 3 <= w.size()) {
