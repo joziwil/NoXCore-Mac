@@ -530,8 +530,8 @@ private:
     /// The job as it goes to be made: with the painted shadow it takes out, if any.
     DecodeJob complete(DecodeJob job);
     /// The mask a shadow copy (shadowCopy) is made by: the picture's own, or found by the shadow's colour
-    /// (colourShadows_). Null: it has no shadow. `own`: it's of the HD picture's own pixels.
-    std::shared_ptr<const nox::video::ShadowMask> copyMask(std::int32_t index, bool& own);
+    /// (colourShadows_). Null: it has no shadow. `hd`: the HD picture, which may have a mask of its own. `own`: it's of the HD picture's own pixels.
+    std::shared_ptr<const nox::video::ShadowMask> copyMask(std::int32_t index, bool& own, bool hd);
     /// The job asked for again, at most every kReaskMs per entry (keeps it from going stale).
     void ask(Entry& entry, const DecodeJob& job);
     /// The HD image without its painted shadow asked of the workers, for an in-between (the key frame is drawn

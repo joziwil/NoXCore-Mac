@@ -587,10 +587,10 @@ void SpriteCache::ask(Entry& entry, const DecodeJob& job)
     decoder_->request(complete(job), now);
 }
 
-std::shared_ptr<const nox::video::ShadowMask> SpriteCache::copyMask(std::int32_t index, bool& own)
+std::shared_ptr<const nox::video::ShadowMask> SpriteCache::copyMask(std::int32_t index, bool& own, bool hd)
 {
     own = false;
-    if (const auto* mine = hdShadowMask(index)) {
+    if (const auto* mine = hd ? hdShadowMask(index) : nullptr) {
         own = true;
         return std::make_shared<const nox::video::ShadowMask>(masksOf(*hdEntry(index))->masks->mask(*mine));
     }
@@ -621,7 +621,7 @@ std::shared_ptr<const nox::video::ShadowMask> SpriteCache::copyMask(std::int32_t
 DecodeJob SpriteCache::complete(DecodeJob job)
 {
     if (shadowCopy(job.index)) {
-        job.without = copyMask(job.index, job.withoutIsOwn);
+        job.without = copyMask(job.index, job.withoutIsOwn, hdEntry(job.index) != nullptr);
     }
     return job;
 }
@@ -759,7 +759,7 @@ std::int32_t SpriteCache::shadowFree(std::int32_t imageIndex, bool tinted)
         return withoutShadow(imageIndex, tinted); // (the masks loaded: as dynamic shadows draw it)
     }
     bool own = false;
-    return copyMask(imageIndex, own) ? imageIndex + kWithoutShadow : imageIndex;
+    return copyMask(imageIndex, own, hdEntry(imageIndex) != nullptr) ? imageIndex + kWithoutShadow : imageIndex;
 }
 
 std::int32_t SpriteCache::shadowOnly(std::int32_t imageIndex)
@@ -771,7 +771,7 @@ std::int32_t SpriteCache::shadowOnly(std::int32_t imageIndex)
         return -1; // (the masks loaded: they say it has none)
     }
     bool own = false;
-    return copyMask(imageIndex, own) ? imageIndex + kOnlyShadow : -1;
+    return copyMask(imageIndex, own, hdEntry(imageIndex) != nullptr) ? imageIndex + kOnlyShadow : -1;
 }
 
 bool SpriteCache::askWithoutShadow(std::int32_t imageIndex, bool material)
@@ -1883,7 +1883,7 @@ const nox::video::DecodedImage* SpriteCache::decoded(std::int32_t imageIndex)
         auto [it, created] = decoded_.try_emplace(imageIndex);
         if (created) {
             bool own = false;
-            const auto mask = copyMask(imageIndex, own);
+            const auto mask = copyMask(imageIndex, own, false); // (video.bag pixels: its own mask)
             lookAt(originalImage(imageIndex), [&](const nox::video::DecodedImage& d) {
                 it->second = d;
                 if (!mask) {
