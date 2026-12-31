@@ -182,8 +182,8 @@ public:
     /// shadow painted into it, or the image itself when it has no mask (setShadowMasks). `tinted`: it's
     /// drawn with material colours (tinted()).
     std::int32_t withoutShadow(std::int32_t imageIndex, bool tinted);
-    /// The same, whether or not the masks are loaded (without them, the shadow is found by its colour, 8 8 8):
-    /// the image without the shadow painted into it, or the image itself when it has none. `tinted` as above.
+    /// The same, for a character's layers drawn shadow first: the image without the shadow painted into it,
+    /// or the image itself when it has none. `tinted` as above.
     /// Its number is the original's with kWithoutShadow added; drawn with get() or tinted().
     std::int32_t shadowFree(std::int32_t imageIndex, bool tinted);
     /// The shadow painted into the image alone, the rest of it clear: its number is the original's with
@@ -530,7 +530,7 @@ private:
     /// The job as it goes to be made: with the painted shadow it takes out, if any.
     DecodeJob complete(DecodeJob job);
     /// The mask a shadow copy (shadowCopy) is made by: the picture's own, or found by the shadow's colour
-    /// (colourShadows_). Null: it has no shadow. `hd`: the HD picture, which may have a mask of its own. `own`: it's of the HD picture's own pixels.
+    /// Null: it has no mask. `hd`: the HD picture, which may have a mask of its own. `own`: it's of the HD picture's own pixels.
     std::shared_ptr<const nox::video::ShadowMask> copyMask(std::int32_t index, bool& own, bool hd);
     /// The job asked for again, at most every kReaskMs per entry (keeps it from going stale).
     void ask(Entry& entry, const DecodeJob& job);
@@ -582,8 +582,6 @@ private:
     using TintKey = std::pair<std::int32_t, MaterialColours>;
     std::map<TintKey, std::map<std::string, Entry>::iterator> tintIndex_; ///< the CPU's tints in composites_
     std::unique_ptr<nox::video::ShadowPack> shadowMasks_;   ///< setShadowMasks
-    /// Shadows found by their colour, by original image (copyMask); null: none. Kept for the session.
-    std::map<std::int32_t, std::shared_ptr<const nox::video::ShadowMask>> colourShadows_;
     std::uint32_t masksSerial_ = 1;
     bool checkPictures_ = false;                            ///< and its check: of each image once,
     std::map<std::filesystem::path, HdMasks> hdShadowMasks_; ///< by pack (setHdShadowMasks)

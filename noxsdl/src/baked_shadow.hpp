@@ -46,10 +46,6 @@ constexpr std::int32_t originalImage(std::int32_t index)
     return index >= kWithoutShadow ? index - kWithoutShadow : index >= kOnlyShadow ? index - kOnlyShadow : index;
 }
 
-/// The shadow painted into a picture, found by its colour where there's no mask of it (no video_shadows.nxs):
-/// the pixels of the shadow's colour (8, 8, 8) that take no material colour. A byte a pixel, 1 the shadow's.
-std::vector<std::uint8_t> shadowByColour(std::span<const std::uint8_t> rgba, std::span<const std::uint8_t> material, int width,
-                                         int height);
 /// Keeps a picture's painted shadow alone, by the mask (paintedShadowIn): the other pixels made clear.
 /// Which pixels it kept, a byte each.
 std::vector<std::uint8_t> keepOnlyPaintedShadow(std::vector<std::uint8_t>& rgba, std::span<const std::uint8_t> material, int width,

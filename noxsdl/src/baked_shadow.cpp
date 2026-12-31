@@ -128,21 +128,6 @@ std::vector<std::uint8_t> erasePaintedShadow(std::vector<std::uint8_t>& rgba, st
     return painted;
 }
 
-std::vector<std::uint8_t> shadowByColour(std::span<const std::uint8_t> rgba, std::span<const std::uint8_t> material, int w, int h)
-{
-    const auto pixels = static_cast<std::size_t>(std::max(w, 0)) * static_cast<std::size_t>(std::max(h, 0));
-    std::vector<std::uint8_t> found(pixels, 0);
-    if (rgba.size() < pixels * 4) {
-        return found;
-    }
-    for (std::size_t i = 0; i < pixels; ++i) {
-        const std::uint8_t* p = &rgba[i * 4];
-        const bool plain = i >= material.size() || material[i] == 0;
-        found[i] = plain && p[3] == 255 && p[0] == 8 && p[1] == 8 && p[2] == 8 ? 1 : 0;
-    }
-    return found;
-}
-
 std::vector<std::uint8_t> keepOnlyPaintedShadow(std::vector<std::uint8_t>& rgba, std::span<const std::uint8_t> material, int w, int h,
                                                 const nox::video::ShadowMask& shadow, const PictureCrop& crop)
 {

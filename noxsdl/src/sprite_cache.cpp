@@ -597,25 +597,7 @@ std::shared_ptr<const nox::video::ShadowMask> SpriteCache::copyMask(std::int32_t
     if (const auto* mask = shadowMask(index)) {
         return std::make_shared<const nox::video::ShadowMask>(shadowMasks_->mask(*mask));
     }
-    // No mask of it (none loaded, as without dynamic shadows, or none for it): found by the shadow's colour.
-    index = originalImage(index);
-    auto [it, fresh] = colourShadows_.try_emplace(index);
-    if (fresh) {
-        const bool kept = decoded_.contains(index);
-        lookAt(index, [&](const nox::video::DecodedImage& d) {
-            auto mask = std::make_shared<nox::video::ShadowMask>();
-            mask->width = d.width;
-            mask->height = d.height;
-            mask->pixels = shadowByColour(d.rgba, d.material, d.width, d.height);
-            if (std::ranges::any_of(mask->pixels, [](std::uint8_t v) { return v != 0; })) {
-                it->second = std::move(mask);
-            }
-        });
-        if (!kept) {
-            decoded_.erase(index); // (looked at for this alone)
-        }
-    }
-    return it->second;
+    return nullptr;
 }
 
 DecodeJob SpriteCache::complete(DecodeJob job)
@@ -752,26 +734,15 @@ std::int32_t SpriteCache::withoutShadow(std::int32_t imageIndex, bool tinted)
 
 std::int32_t SpriteCache::shadowFree(std::int32_t imageIndex, bool tinted)
 {
-    if (imageIndex < 0 || shadowCopy(imageIndex)) {
-        return imageIndex;
-    }
-    if (shadowMasks_ || !hdShadowMasks_.empty()) {
-        return withoutShadow(imageIndex, tinted); // (the masks loaded: as dynamic shadows draw it)
-    }
-    bool own = false;
-    return copyMask(imageIndex, own, hdEntry(imageIndex) != nullptr) ? imageIndex + kWithoutShadow : imageIndex;
+    return withoutShadow(imageIndex, tinted);
 }
 
 std::int32_t SpriteCache::shadowOnly(std::int32_t imageIndex)
 {
-    if (imageIndex < 0 || shadowCopy(imageIndex)) {
+    if (imageIndex < 0 || shadowCopy(imageIndex) || !hasPaintedShadow(imageIndex)) {
         return -1;
     }
-    if ((shadowMasks_ || !hdShadowMasks_.empty()) && !hasPaintedShadow(imageIndex)) {
-        return -1; // (the masks loaded: they say it has none)
-    }
-    bool own = false;
-    return copyMask(imageIndex, own, hdEntry(imageIndex) != nullptr) ? imageIndex + kOnlyShadow : -1;
+    return imageIndex + kOnlyShadow;
 }
 
 bool SpriteCache::askWithoutShadow(std::int32_t imageIndex, bool material)
