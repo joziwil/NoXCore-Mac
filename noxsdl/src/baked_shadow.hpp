@@ -36,6 +36,23 @@ std::vector<std::uint8_t> erasePaintedShadow(std::vector<std::uint8_t>& rgba, st
 /// original's with this added, which is more than any other image's.
 inline constexpr std::int32_t kWithoutShadow = 0x40000000;
 /// The picture an image number stands for, with or without its painted shadow.
-constexpr std::int32_t originalImage(std::int32_t index) { return index >= kWithoutShadow ? index - kWithoutShadow : index; }
+/// A picture of its painted shadow alone, the rest clear: its number is the original's with this added.
+inline constexpr std::int32_t kOnlyShadow = 0x20000000;
+/// A copy of a picture split from its painted shadow: without it, or of it alone.
+constexpr bool shadowCopy(std::int32_t index) { return index >= kOnlyShadow; }
+/// The picture an image number stands for: the original of a copy split from its shadow.
+constexpr std::int32_t originalImage(std::int32_t index)
+{
+    return index >= kWithoutShadow ? index - kWithoutShadow : index >= kOnlyShadow ? index - kOnlyShadow : index;
+}
+
+/// The shadow painted into a picture, found by its colour where there's no mask of it (no video_shadows.nxs):
+/// the pixels of the shadow's colour (8, 8, 8) that take no material colour. A byte a pixel, 1 the shadow's.
+std::vector<std::uint8_t> shadowByColour(std::span<const std::uint8_t> rgba, std::span<const std::uint8_t> material, int width,
+                                         int height);
+/// Keeps a picture's painted shadow alone, by the mask (paintedShadowIn): the other pixels made clear.
+/// Which pixels it kept, a byte each.
+std::vector<std::uint8_t> keepOnlyPaintedShadow(std::vector<std::uint8_t>& rgba, std::span<const std::uint8_t> material, int width,
+                                               int height, const nox::video::ShadowMask& shadow, const PictureCrop& crop = {});
 
 } // namespace noxsdl

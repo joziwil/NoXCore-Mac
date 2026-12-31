@@ -587,15 +587,41 @@ void SpriteCache::ask(Entry& entry, const DecodeJob& job)
     decoder_->request(complete(job), now);
 }
 
+std::shared_ptr<const nox::video::ShadowMask> SpriteCache::copyMask(std::int32_t index, bool& own)
+{
+    own = false;
+    if (const auto* mine = hdShadowMask(index)) {
+        own = true;
+        return std::make_shared<const nox::video::ShadowMask>(masksOf(*hdEntry(index))->masks->mask(*mine));
+    }
+    if (const auto* mask = shadowMask(index)) {
+        return std::make_shared<const nox::video::ShadowMask>(shadowMasks_->mask(*mask));
+    }
+    // No mask of it (none loaded, as without dynamic shadows, or none for it): found by the shadow's colour.
+    index = originalImage(index);
+    auto [it, fresh] = colourShadows_.try_emplace(index);
+    if (fresh) {
+        const bool kept = decoded_.contains(index);
+        lookAt(index, [&](const nox::video::DecodedImage& d) {
+            auto mask = std::make_shared<nox::video::ShadowMask>();
+            mask->width = d.width;
+            mask->height = d.height;
+            mask->pixels = shadowByColour(d.rgba, d.material, d.width, d.height);
+            if (std::ranges::any_of(mask->pixels, [](std::uint8_t v) { return v != 0; })) {
+                it->second = std::move(mask);
+            }
+        });
+        if (!kept) {
+            decoded_.erase(index); // (looked at for this alone)
+        }
+    }
+    return it->second;
+}
+
 DecodeJob SpriteCache::complete(DecodeJob job)
 {
-    if (job.index >= kWithoutShadow) {
-        if (const auto* own = hdShadowMask(job.index)) {
-            job.without = std::make_shared<const nox::video::ShadowMask>(masksOf(*hdEntry(job.index))->masks->mask(*own));
-            job.withoutIsOwn = true;
-        } else if (const auto* mask = shadowMask(job.index)) {
-            job.without = std::make_shared<const nox::video::ShadowMask>(shadowMasks_->mask(*mask));
-        }
+    if (shadowCopy(job.index)) {
+        job.without = copyMask(job.index, job.withoutIsOwn);
     }
     return job;
 }
@@ -722,6 +748,30 @@ std::int32_t SpriteCache::withoutShadow(std::int32_t imageIndex, bool tinted)
         touch(*e);
     }
     return e->sprite ? without : imageIndex;
+}
+
+std::int32_t SpriteCache::shadowFree(std::int32_t imageIndex, bool tinted)
+{
+    if (imageIndex < 0 || shadowCopy(imageIndex)) {
+        return imageIndex;
+    }
+    if (shadowMasks_ || !hdShadowMasks_.empty()) {
+        return withoutShadow(imageIndex, tinted); // (the masks loaded: as dynamic shadows draw it)
+    }
+    bool own = false;
+    return copyMask(imageIndex, own) ? imageIndex + kWithoutShadow : imageIndex;
+}
+
+std::int32_t SpriteCache::shadowOnly(std::int32_t imageIndex)
+{
+    if (imageIndex < 0 || shadowCopy(imageIndex)) {
+        return -1;
+    }
+    if ((shadowMasks_ || !hdShadowMasks_.empty()) && !hasPaintedShadow(imageIndex)) {
+        return -1; // (the masks loaded: they say it has none)
+    }
+    bool own = false;
+    return copyMask(imageIndex, own) ? imageIndex + kOnlyShadow : -1;
 }
 
 bool SpriteCache::askWithoutShadow(std::int32_t imageIndex, bool material)
@@ -999,7 +1049,7 @@ void SpriteCache::install(DecodeResult&& r)
             betweenFailed_.insert(static_cast<std::uint32_t>(index));
         }
         // (Where the original can't stand in, askWithoutShadow keeps to it by the empty entry.)
-        if (fresh && (index < kWithoutShadow || decodesLater(index))) {
+        if (fresh && (!shadowCopy(index) || decodesLater(index))) {
             if (r.job.kind == DecodeKind::Plain) {
                 sprites_.erase(index);
             } else {
@@ -1249,7 +1299,7 @@ void SpriteCache::beginMap(const MapImages& images)
             return; // (the session's: kept already, or on its way)
         }
         wantedImageBytes += bytes;
-        const bool without = img.index >= kWithoutShadow;
+        const bool without = shadowCopy(img.index);
         std::size_t& used = without ? mapWithoutBytes_ : budget;
         if (used + bytes > (without ? kWithoutShadowCap : kPreloadCap)) {
             ++preloadBeyondCap_;
@@ -1343,7 +1393,7 @@ void SpriteCache::beginSession(const MapImages& images)
         }
         const std::size_t bytes = estimateBytes(*e, material, job.blocks);
         wanted += bytes;
-        const bool without = img.index >= kWithoutShadow;
+        const bool without = shadowCopy(img.index);
         std::size_t& used = without ? sessionWithoutBytes_ : sessionEstimate_;
         if (used + bytes > (without ? kWithoutShadowCap : kSessionCap)) {
             ++beyond;
@@ -1829,13 +1879,20 @@ const nox::video::DecodedImage* SpriteCache::decoded(std::int32_t imageIndex)
     // Only what the pack improves comes from it: a slot video.bag has is read from video.bag
     // unless the pack holds it in high definition (get()); a same-size frame the pack adds after
     // video.bag's images (an in-between) is read here.
-    if (imageIndex >= kWithoutShadow) {
+    if (shadowCopy(imageIndex)) {
         auto [it, created] = decoded_.try_emplace(imageIndex);
         if (created) {
+            bool own = false;
+            const auto mask = copyMask(imageIndex, own);
             lookAt(originalImage(imageIndex), [&](const nox::video::DecodedImage& d) {
                 it->second = d;
-                if (const auto* mask = shadowMask(imageIndex)) {
-                    erasePaintedShadow(it->second->rgba, d.material, d.width, d.height, shadowMasks_->mask(*mask));
+                if (!mask) {
+                    return;
+                }
+                if (imageIndex < kWithoutShadow) {
+                    keepOnlyPaintedShadow(it->second->rgba, d.material, d.width, d.height, *mask);
+                } else {
+                    erasePaintedShadow(it->second->rgba, d.material, d.width, d.height, *mask);
                 }
             });
         }
@@ -1927,7 +1984,7 @@ const Sprite* SpriteCache::get(std::int32_t imageIndex)
         // Else the original from video.bag (or a same-size frame the pack adds), on a page.
         if (!e.sprite) {
             if (const auto* image = decoded(imageIndex)) {
-                const bool keepPixels = (image->type == 0 || image->type == 1 || !image->material.empty()) && imageIndex < kWithoutShadow;
+                const bool keepPixels = (image->type == 0 || image->type == 1 || !image->material.empty()) && !shadowCopy(imageIndex);
                 e = makeEntry(image->rgba, image->width, image->height, static_cast<float>(image->offsetX),
                               static_cast<float>(image->offsetY), true);
                 // Sprites are drawn from their texture from now on; tiles, edges and material-shaded
@@ -2093,7 +2150,7 @@ const Sprite* SpriteCache::mono(std::int32_t index, SDL_Color colour)
     std::vector<std::uint8_t> rgba = d->rgba;
     const int w = d->width;
     const int h = d->height;
-    if (index >= kWithoutShadow) {
+    if (shadowCopy(index)) {
         decoded_.erase(index); // (a copy made for this alone)
     }
     for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
@@ -2225,7 +2282,7 @@ const Sprite* SpriteCache::tinted(std::int32_t imageIndex, const Materials& mate
                 if (e.sprite) {
                     e.placeholder = hd; // (the HD one asked for below)
                 }
-                if (imageIndex >= kWithoutShadow) {
+                if (shadowCopy(imageIndex)) {
                     decoded_.erase(imageIndex); // (a copy made for this alone)
                 }
             }
@@ -2258,7 +2315,7 @@ const Sprite* SpriteCache::tinted(std::int32_t imageIndex, const Materials& mate
                     m.placeholder = hd && decodesLater(imageIndex);
                 }
             }
-            if (imageIndex >= kWithoutShadow) {
+            if (shadowCopy(imageIndex)) {
                 decoded_.erase(imageIndex); // (a copy made for this alone)
             }
         }
