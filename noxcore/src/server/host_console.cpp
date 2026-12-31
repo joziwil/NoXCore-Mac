@@ -119,18 +119,25 @@ std::string spawnThings(World& world, const things::ThingDb& things, const Serve
         x += fx * 60.0f;
         y += fy * 60.0f;
     }
-    if (!things.findThing(w[2])) {
-        return "no thing " + w[2];
+    // The name as typed, else the thing it names without case (wolf: Wolf).
+    std::string name = w[2];
+    if (!things.findThing(name)) {
+        const auto it = std::find_if(things.things.begin(), things.things.end(),
+                                     [&](const things::ThingDef& t) { return util::equalsNoCase(t.name, name); });
+        if (it == things.things.end()) {
+            return "no thing " + name;
+        }
+        name = it->name;
     }
     for (int i = 0; i < n; ++i) {
         // (Five to a row, 24 apart.)
         const float ox = static_cast<float>((i % 5) * 24);
         const float oy = static_cast<float>((i / 5) * 24);
-        if (ServerObject* o = world.createAt(things, w[2], x + ox, y + oy, frame)) {
+        if (ServerObject* o = world.createAt(things, name, x + ox, y + oy, frame)) {
             o->flags |= ObjFlag::Enabled;
         }
     }
-    return "spawned " + std::to_string(n) + " " + w[2];
+    return "spawned " + std::to_string(n) + " " + name;
 }
 
 } // namespace
