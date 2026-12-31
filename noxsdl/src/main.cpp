@@ -958,7 +958,6 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
             if (opts.pendingViewArg) {
                 extras.pendingView = static_cast<int>(*opts.pendingViewArg); // (this run's)
             }
-            app->shadowSetup.testRun = !app->screenshot.empty() || !app->mouseScript.empty() || !app->padScript.empty();
             applyExtras(*app, extras);
             app->volumesOff = extras.volumesOff;
             if (app->input) {
@@ -1341,9 +1340,6 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     }
     if (padModeEvent(*app, *event)) {
         return SDL_APP_CONTINUE; // ((noxcpp) the question which to play with, or the mouse in the pad's mode)
-    }
-    if (shadowSetupEvent(*app, *event)) {
-        return SDL_APP_CONTINUE; // ((noxcpp) the box dynamic shadows ask in)
     }
     if (event->type == SDL_EVENT_KEYMAP_CHANGED && app->input) {
         app->input->layoutChanged(); // (another keyboard layout: the keys' labels as it prints them)
@@ -2090,7 +2086,6 @@ SDL_AppResult menusFrame(App& app, bool shotReady)
                 SDL_GetWindowRelativeMouseMode(app.window) ? "on" : "off", SDL_CursorVisible() ? "shown" : "hidden");
     }
     drawOsk(app); // ((noxcpp) the pad's on-screen keyboard, while it's up)
-    drawShadowSetup(app);
     drawPadModeAsk(app); // ((noxcpp) which to play with, while it's asked)
     // The menus' pointer, at their 640 x 480 layout's scale.
     if (startUpParts.pointer) {
@@ -2930,7 +2925,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
         }
         return editorFrame(*app);
     }
-    shadowSetupFrame(*app); // ((noxcpp) the masks dynamic shadows need: before the frame has any picture in hand)
+    shadowSetupFrame(*app); // ((noxcpp) the shadow masks: before the frame has any picture in hand)
     layoutView(*app, embedded);
     if (embedded && !app->playTestCaptured) {
         editorMouse(*app); // (the game in the editor's Map panel, the input the editor's: the system's pointer)
@@ -3399,7 +3394,6 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     drawFps(*app);
     drawKillFeed(*app);
     drawOsk(*app); // ((noxcpp) the pad's on-screen keyboard, while it's up)
-    drawShadowSetup(*app);
     drawPadModeAsk(*app); // ((noxcpp) which to play with, while it's asked)
     drawCursor(*app, app->live && !briefing ? app->cursorType : CursorType::Select, app->camera.zoom);
     if (app->live && app->cinematics && !app->live->client().downloadPercent()) {

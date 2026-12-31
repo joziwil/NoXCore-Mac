@@ -665,7 +665,7 @@ std::vector<Console::Command> consoleCommands(App& app)
              const bool on = onOff(a, app.light.shadows());
              extras([on](OptionsWindow::Extras& e) { e.lighting = on ? e.kLightShadows : std::min(e.lighting, e.kLightPixel); });
              if (app.shadowSetup.waiting) {
-                 con.print("dynamicshadows on, once their masks are made (it's asked about now)", Yellow);
+                 con.print("dynamicshadows on, once their masks are made", Yellow);
                  return;
              }
              says("dynamicshadows", app.light.shadows());

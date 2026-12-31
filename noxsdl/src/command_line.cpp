@@ -66,10 +66,6 @@ StartOptions parseCommandLine(App& app, int argc, char* argv[])
             app.padScript = parsePadScript(next()); // (noxcpp) a made-up pad's steps (App::ScriptedPad)
             continue;
         }
-        if (a == "--ask-shadow-masks") {
-            app.shadowSetup.askForced = true; // (noxcpp, tests) the masks dynamic shadows need: asked about even in a test run
-            continue;
-        }
         if (a == "--input-mode") {
             // (noxcpp, tests) pad / mouse: that input mode, not asked; ask: asked even in a test run
             const std::string_view m = next();

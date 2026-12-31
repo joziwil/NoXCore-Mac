@@ -219,8 +219,7 @@ bool padGameInput(const App& app)
     return app.live && !app.joinWaiting && app.padFocused && !oskOpen(app) && !editorHasInput(app) && !(app.movie && app.movie->active()) &&
            !(app.quitMenu && app.quitMenu->isOpen()) && !(app.chat && app.chat->isOpen()) &&
            !(app.console && app.console->isOpen()) && !(app.options && app.options->isOpen()) &&
-           !(app.inputConfig && app.inputConfig->isOpen()) && !(app.controllerWindow && app.controllerWindow->isOpen()) &&
-           !shadowSetupHasInput(app);
+           !(app.inputConfig && app.inputConfig->isOpen()) && !(app.controllerWindow && app.controllerWindow->isOpen());
 }
 
 bool padHasMenus(const App& app)
@@ -228,7 +227,7 @@ bool padHasMenus(const App& app)
     if (editorHasInput(app)) {
         return false;
     }
-    if (!app.live || app.joinWaiting || (app.movie && app.movie->active()) || shadowSetupHasInput(app)) {
+    if (!app.live || app.joinWaiting || (app.movie && app.movie->active())) {
         return true;
     }
     // (and the game's windows that own Escape: the message of the day, the host's Server Settings,

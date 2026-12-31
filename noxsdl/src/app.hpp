@@ -734,7 +734,7 @@ struct App {
     /// --animation-pack, else video_hd_animations.nxp in the same places.
     std::filesystem::path animationPack;
     bool hdPlayerArt = false; ///< it's in use (remakePictures): PlayerLook::hdArt
-    ShadowSetup shadowSetup; ///< the masks dynamic shadows take the painted shadows out by
+    ShadowSetup shadowSetup; ///< the masks the shadow copies are made by
     std::uint64_t fpsSince = 0; ///< SDL_GetTicks() when the current count started
     int fpsFrames = 0;
     /// --frame-stats: every 5 s the frame times (average, 99th percentile, worst, how many over
@@ -1288,21 +1288,11 @@ bool padModeAsking(const App& app);
 void setInputMode(App& app, bool pad);
 
 // shadow_setup.cpp
-/// Dynamic shadows are wanted, with the HD images and animations or not: whether they can be on now, with the
-/// masks there are. False: there are none, and the player is asked whether to make them.
-bool shadowMasksReady(App& app, bool hdImages, bool hdAnimations);
-/// They aren't: nothing to ask.
-void shadowMasksNotWanted(App& app);
-/// Each frame (menus and game), before anything of it is made (new masks drop every picture there is): the
-/// question once something may ask it, and the work's progress and end.
+/// Looks for the shadow masks once, and starts making those missing or out of date. wanted: dynamic shadows
+/// are wanted. False: there are no masks of the game's own pictures yet, and they're being made.
+bool shadowMasksReady(App& app, bool wanted);
+/// Each frame: takes the masks once they're made.
 void shadowSetupFrame(App& app);
-/// Whether its box is up, drawn over everything.
-bool shadowSetupAsking(const App& app);
-/// And has the input, as in the menus. (Beside a game being played it takes only the clicks on it.)
-bool shadowSetupHasInput(const App& app);
-/// True: taken.
-bool shadowSetupEvent(App& app, const SDL_Event& event);
-void drawShadowSetup(App& app);
 
 // test_drive.cpp
 void pickupTest(App& app);

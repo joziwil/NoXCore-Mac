@@ -223,8 +223,7 @@ bool gameMenuUp(const App& app)
            (app.inputConfig && app.inputConfig->isOpen()) || (app.controllerWindow && app.controllerWindow->isOpen());
 }
 
-/// One of those, or the box dynamic shadows ask in (with the input its own).
-bool menuWindowUp(const App& app) { return gameMenuUp(app) || shadowSetupHasInput(app); }
+bool menuWindowUp(const App& app) { return gameMenuUp(app); }
 
 /// A world on the view: a game's once it's in (not over a map's load), or the map viewer's.
 bool inWorld(const App& app)

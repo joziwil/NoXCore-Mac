@@ -682,10 +682,9 @@ void applyExtras(App& app, const OptionsWindow::Extras& e)
     // (The lights before the images: what's drawn without its painted shadow is wanted that way too.)
     const bool shadows = app.light.shadows();
     bool wantsShadows = app.shaders && app.white && e.lighting == e.kLightShadows;
-    if (!wantsShadows) {
-        shadowMasksNotWanted(app);
-    } else if (!shadowMasksReady(app, e.hdImages, e.hdAnimations)) {
-        wantsShadows = false; // (Pixel Light, till the player has said whether to make the masks)
+    // (The masks are always loaded, dynamic shadows or not: the characters' shadows are drawn by them.)
+    if (!shadowMasksReady(app, wantsShadows) && wantsShadows) {
+        wantsShadows = false; // (Pixel Light, till they're made)
     }
     if (app.shaders && app.white) {
         app.light.setPerPixel(e.lighting != e.kLightGrid ? app.shaders->light() : nullptr, app.white);
