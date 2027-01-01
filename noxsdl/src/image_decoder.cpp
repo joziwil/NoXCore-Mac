@@ -95,7 +95,7 @@ std::vector<std::uint8_t> eraseShadowOf(const DecodeJob& job, const nox::video::
     // (Unless it's the picture's own, the mask is of video.bag's image, whose box an HD one's own crop isn't.)
     const PictureCrop crop = p.original && !job.withoutIsOwn ? PictureCrop{p.offsetX - p.original->offsetX, p.offsetY - p.original->offsetY, p.width, p.height}
                                                              : PictureCrop{};
-    if (job.index >= kOnlyShadow && job.index < kWithoutShadow) {
+    if (shadowOnlyCopy(job.index)) {
         return keepOnlyPaintedShadow(rgba, material, p.pixelWidth, p.pixelHeight, *job.without, crop);
     }
     return erasePaintedShadow(rgba, material, p.pixelWidth, p.pixelHeight, *job.without, crop);
@@ -198,7 +198,7 @@ DecodeResult buildDecodeResult(const DecodeJob& job, std::optional<nox::video::P
             left = nox::video::decodeBc7(p.bc7.front(), levels.front());
             cut = eraseShadowOf(job, p, left, material ? std::span<const std::uint8_t>(labels) : std::span<const std::uint8_t>());
             // (Its shadow alone: a block is made again where it has a pixel that isn't the shadow's.)
-            if (job.index >= kOnlyShadow && job.index < kWithoutShadow) {
+            if (shadowOnlyCopy(job.index)) {
                 for (std::size_t i = 0; i < cut.size(); ++i) {
                     cut[i] = cut[i] == 0 ? 1 : 0;
                 }

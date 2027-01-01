@@ -402,7 +402,7 @@ StartOptions parseCommandLine(App& app, int argc, char* argv[])
         } else if (a == "--drop-equipped") {
             app.dropEquipped = true;
         } else if (a == "--image-pack" || a == "--animation-pack" || a == "--shadow-masks") {
-            // The HD image pack, the HD animations', or dynamic shadows' masks, to use instead of the one found.
+            // The HD image pack, the HD animations', or painted shadows' masks, to use instead of the one found.
             (a == "--image-pack" ? app.imagePack : a == "--animation-pack" ? app.animationPack : app.shadowSetup.only.emplace_back()) = next();
         } else if (a == "--hd-images" || a == "--hd-animations" || a == "--original-fonts" || a == "--no-original-fonts") {
             // Use HD Images or Use HD Animations on for this run; Original Style Fonts on or off for this run. (One branch:

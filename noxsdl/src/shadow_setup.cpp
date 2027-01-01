@@ -7,7 +7,6 @@
 #include "exe_dir.hpp"
 
 #include "noxcore/io/file.hpp"
-#include "noxcore/strings/l10n.hpp"
 #include "noxcore/video/image_pack.hpp"
 
 #include <algorithm>
@@ -20,7 +19,6 @@ namespace noxsdl {
 namespace fs = std::filesystem;
 
 namespace {
-
 
 std::uint32_t videoIdxCrc(App& app)
 {
@@ -211,12 +209,6 @@ ShadowJob::ShadowJob(nox::shadows::GameArt game, std::vector<Task> tasks, bool i
 }
 
 ShadowJob::~ShadowJob() { progress_.cancel = true; }
-
-int ShadowJob::percent() const
-{
-    const std::size_t total = progress_.total;
-    return total == 0 ? 0 : static_cast<int>(std::min<std::size_t>(100, progress_.done * 100 / total));
-}
 
 void ShadowJob::run()
 {

@@ -4,7 +4,8 @@
 //   state      the drawable's AnimInd; WALK with enchantment 31 shows SNEAK
 //   frame      from the state's animation; every layer uses the body's frame
 //   order      body; then weapons before armour when facing away (AnimDir 0, 1, 2, 3 or 6, except
-//              in GREAT_SWORD_STRIKE), armour before weapons otherwise
+//              in GREAT_SWORD_STRIKE), armour before weapons otherwise. Also over the armour: the HD
+//              animations' bow (AnimDir 0, 3, 6), and the great sword facing south-west (AnimDir 6)
 //   armour     the cloak first when facing south (AnimDir 6-8) outside RUN, AXE_STRIKE,
 //              HAMMER_STRIKE and RAISE_SHIELD, else last; the other pieces in class-bit order,
 //              shirts hidden under a wizard robe; a shield in order unless facing away (AnimDir 0,

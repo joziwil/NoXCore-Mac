@@ -14,7 +14,6 @@
 // are.
 #pragma once
 
-
 #include "noxcore/video/shadow_pack.hpp"
 #include "noxcore/video/shadows/make_masks.hpp"
 #include "noxcore/util/joining_thread.hpp"
@@ -49,7 +48,6 @@ public:
     ~ShadowJob();
 
     bool finished() const { return finished_; }
-    int percent() const; ///< of the one it's at
     bool atHdPack() const { return atHdPack_; }
     // Once it's finished:
     std::vector<Task>& tasks() { return tasks_; }

@@ -40,6 +40,8 @@ inline constexpr std::int32_t kWithoutShadow = 0x40000000;
 inline constexpr std::int32_t kOnlyShadow = 0x20000000;
 /// A copy of a picture split from its painted shadow: without it, or of it alone.
 constexpr bool shadowCopy(std::int32_t index) { return index >= kOnlyShadow; }
+/// An image number of a picture's painted shadow alone.
+constexpr bool shadowOnlyCopy(std::int32_t index) { return index >= kOnlyShadow && index < kWithoutShadow; }
 /// The picture an image number stands for: the original of a copy split from its shadow.
 constexpr std::int32_t originalImage(std::int32_t index)
 {
