@@ -131,8 +131,7 @@ Make the second one from the finished pack: the file says which pack it was made
 seconds more to make it smaller; what it holds is the same.
 
 So players needn't make any. Only when one has changed the HD pack (or the game's pictures) since, or there's
-no file at all, does the game offer to, with Dynamic Shadows on, and it says how far it is while it does
-(noxsdl/src/shadow_setup.hpp).
+no file at all, does the game make it in the background without asking (noxsdl/src/shadow_setup.hpp).
 
 A new HD picture's shadow must be one flat colour, (8, 8, 8), and nothing of the figure itself that dark (keep
 it at 12 and over): that's how the tool tells them apart.

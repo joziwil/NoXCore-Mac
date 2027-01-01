@@ -302,8 +302,9 @@ Options switch unless noted.
   picked up throws no shadows and fills none. How dark the shadows are is Options'
   Shadows, 0-100% (20% by default). What casts a
   shadow is drawn without the one painted into its picture, by finished masks (shadow_pack.hpp):
-  the game's own pictures' come with the game and an HD image pack's with that pack, and are made again
-  only where the player has changed them, asked first (shadow_setup.hpp), and a painted
+  the game's own pictures' come with the game and an HD image pack's with that pack. These masks are
+  always loaded at start, and missing or out-of-date ones are made in the background without asking
+  (shadow_setup.hpp). A painted
   shadow that's an object of its own (a street lamp's) isn't drawn. Cones of light have soft sides. Glowing missiles seen on the screen (pixies, fireballs, energy bolts) light what
   they pass, further than in the original (missile_lights.hpp), and magic missiles' random light is
   evened out. Torches, candles, fireplaces and flames, and whatever else has thing.bin's FLICKER but
@@ -2677,7 +2678,9 @@ The engine's logic is the exe's; these are where the output differs.
   trousers cut it in two while the head and the hands don't.
 - **Ours (`playerLayers`, `PlayerLook::hdArt`):** with HD animations in use the bow goes over the
   clothes at those three. Its pictures have what is really in front of it cut out already. The
-  original's pictures, and every other weapon, are drawn in the stock order.
+  original's pictures, and every other weapon, are drawn in the stock order, except the great sword
+  facing south-west (AnimDir 6): NoX Core always draws it over the armour there, because it's held in
+  front and the armour hid its blade and enchant-coloured guard. Remove `greatSwordOver` to revert that.
 - **Why:** the bow stays whole.
 - **Revert:** leave out `bowOver` in `playerLayers`.
 
@@ -2709,3 +2712,12 @@ The engine's logic is the exe's; these are where the output differs.
   too: the item is at the opener's feet, as the game does it for the others.
 - **Why:** a potion in War04b's crypt lay behind the wall.
 - **Revert:** leave out `room` in `chestDrop`.
+
+### VD-99: Layered characters draw all their painted shadows first
+
+- **Stock:** each of a player's or NPC's layers is drawn whole, with the shadow painted into it, so a later
+  layer's shadow can cover an earlier layer, such as the armour's shadow over a weapon.
+- **Ours (`queueShadows`, `layerImage`, live_scene.cpp):** with dynamic shadows off, all the layers' painted
+  shadows are drawn first, then the layers themselves without them, in the same order.
+- **Why:** no layer's shadow lands on another.
+- **Revert:** draw each layer whole in live_scene.cpp.
