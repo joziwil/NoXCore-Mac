@@ -28,6 +28,7 @@ constexpr std::uint32_t kShields = 0x3000000;
 constexpr std::uint32_t kRoundShield = 0x1000000; // else the kite shield
 
 constexpr std::uint32_t kBow = 0x4; // (weapon class bit)
+constexpr std::uint32_t kGreatSword = 0x400; // (weapon class bit)
 
 // Whether an AnimDir is one of `set`.
 bool dirIn(std::uint8_t dir, std::initializer_list<std::uint8_t> set)
@@ -134,8 +135,11 @@ std::vector<PlayerLayer> playerLayers(const nox::things::DrawSpec& draw, const P
     };
     // Facing AnimDirs 0-3 or 6 (not in a great sword strike) the weapons go under the armour; else over.
     // (noxcpp) But the HD animations' bow, held on the side toward the eye (PlayerLook::hdArt), goes over it.
+    // (NoX Core deviation from the exe) Facing south-west (AnimDir 6) the great sword is held in front, so it goes over
+    // the armour in every state; under it, the armour hid the blade and the enchant-coloured guard.
     const bool bowOver = look.hdArt && (look.weaponEquip & kBow) && dirIn(dir, {0, 3, 6});
-    if (dirIn(dir, {0, 1, 2, 3, 6}) && order != kGreatSwordStrike && !bowOver) {
+    const bool greatSwordOver = (look.weaponEquip & kGreatSword) && dir == 6;
+    if (dirIn(dir, {0, 1, 2, 3, 6}) && order != kGreatSwordStrike && !bowOver && !greatSwordOver) {
         weapons();
         armour();
     } else {
