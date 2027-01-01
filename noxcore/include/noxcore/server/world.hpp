@@ -2078,6 +2078,9 @@ public:
     /// The console's "cheat re-enter" (outside a network game): a player shut out of play (status
     /// 0x100) may come back in. Never cleared: kept from map to map for the rest of the game.
     bool reenterAllowed = false;
+    /// The console's "cheat equipall" (outside a network game): every class may equip any item,
+    /// whatever its strength. Kept from map to map for the rest of the game, never saved.
+    bool cheatEquipAll = false;
     /// Each mode's time limit in minutes (the same order; 0 none), and the match timer
     /// (g_gameTimerRunning, g_gameTimerEndTicks: here the frame it ends).
     std::array<std::uint8_t, 6> timeLimits{};

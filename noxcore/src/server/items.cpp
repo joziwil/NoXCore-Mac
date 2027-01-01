@@ -133,7 +133,7 @@ void Items::tellEveryone(std::vector<std::uint8_t> bytes)
 
 bool Items::classMay(const ServerObject& player, const ServerObject& item) const
 {
-    if (!player.player) {
+    if (world.cheatEquipAll || !player.player) {
         return true;
     }
     if (player.player->multiclass) {
@@ -736,6 +736,9 @@ void Items::put(ServerObject& player, ServerObject& item, bool everyone)
 
 bool Items::strongEnough(const ServerObject& player, const ServerObject& item) const
 {
+    if (world.cheatEquipAll) {
+        return true;
+    }
     if (!(player.classes & oc::Player) || !player.player) {
         return false;
     }

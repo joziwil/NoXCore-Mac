@@ -1426,6 +1426,16 @@ void GameHost::runConsole(std::string_view line, std::uint32_t issuer)
                     addGold(o, amount);
                 }
             });
+        } else if (is(1, "equipall")) {
+            // (noxcpp) Off only restores the rules: what's worn stays on.
+            const bool on = w.size() == 2 || is(2, "on") || is(2, "true") || is(2, "1");
+            const bool off = is(2, "off") || is(2, "false") || is(2, "0");
+            if ((!on && !off) || w.size() > 3) {
+                printText("use: cheat equipall [on|off]");
+            } else {
+                world.cheatEquipAll = on;
+                printText(on ? "all players may equip any item" : "equip restrictions work as usual");
+            }
         } else if (is(1, "re-enter")) {
             // Players shut out of play (status 0x100) may come back in from now on, in this game.
             world.reenterAllowed = true;

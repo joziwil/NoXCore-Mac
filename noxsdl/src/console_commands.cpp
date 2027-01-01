@@ -130,6 +130,7 @@ std::vector<Console::Command> consoleCommands(App& app)
                   {"spells", 1, "", hostOnly},
                   {"gold", 1, "", hostOnly},
                   {"re-enter", 1, "", hostOnly},
+                  {"equipall", 1, "cheat equipall [on|off]: lets every class equip any item, whatever its strength", hostOnly},
                   {"spawn", 1, "cheat spawn {thing} [count] [quality=NAME] [material=NAME] [enchant1=NAME] [enchant2=NAME]: makes 1 to 50 of a thing ahead of you", hostOnly}}});
     c.push_back({"clear", 3, "", [&con](const Args&) { con.clear(); }});
     c.push_back({"exec", 1, "", hostOnly});
